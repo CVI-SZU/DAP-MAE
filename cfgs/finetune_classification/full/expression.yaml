@@ -1,0 +1,46 @@
+optimizer : {
+  type: AdamW,
+  kwargs: {
+  lr : 0.0001,
+  weight_decay : 0.05
+}}
+
+scheduler: {
+  type: CosLR,
+  kwargs: {
+    epochs: 300,
+    initial_epochs : 0
+}}
+
+dataset : {
+  train : { _base_: cfgs/dataset_configs/ScanObjectNN_hardest.yaml,
+            others: {subset: 'train'}},
+  val : { _base_: cfgs/dataset_configs/ScanObjectNN_hardest.yaml,
+            others: {subset: 'test'}},
+  test : { _base_: cfgs/dataset_configs/ScanObjectNN_hardest.yaml,
+            others: {subset: 'test'}}}
+model : {
+  NAME: PointTransformer,
+  embed_dim: 384,
+  depth: 12,
+  drop_path_rate: 0.1,
+  cls_dim: 6,
+  num_heads: 6,
+  input_channels: 3,
+  group_size: 32,
+  num_group: 128,
+  transfer_type: full,
+  encoder_dims: 384,
+  num_classes: 6,
+  m : 0.01,
+  s : 30
+}
+
+format : 'xyz'
+npoints: 2048
+total_bs : 32
+step_per_update : 1
+task : "expression"
+split : "2"
+max_epoch : 300
+grad_norm_clip : 10

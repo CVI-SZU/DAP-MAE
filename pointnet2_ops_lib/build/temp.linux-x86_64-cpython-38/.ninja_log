@@ -1,0 +1,10 @@
+# ninja log v5
+0	43435	1709649685474540197	/data1/gaoziqi/PSF-main/pointnet2_ops_lib/build/temp.linux-x86_64-cpython-38/pointnet2_ops/_ext-src/src/ball_query.o	828a9db1f27a3502
+53	43579	1709649685634540202	/data1/gaoziqi/PSF-main/pointnet2_ops_lib/build/temp.linux-x86_64-cpython-38/pointnet2_ops/_ext-src/src/sampling.o	6eb08bff5b62d846
+3	44560	1709649686618540233	/data1/gaoziqi/PSF-main/pointnet2_ops_lib/build/temp.linux-x86_64-cpython-38/pointnet2_ops/_ext-src/src/group_points.o	6d44f36fefc73422
+14	47539	1709649689594540325	/data1/gaoziqi/PSF-main/pointnet2_ops_lib/build/temp.linux-x86_64-cpython-38/pointnet2_ops/_ext-src/src/interpolate.o	51f22006504ffbfc
+1	52659	1709649694698540482	/data1/gaoziqi/PSF-main/pointnet2_ops_lib/build/temp.linux-x86_64-cpython-38/pointnet2_ops/_ext-src/src/bindings.o	8ea7176d2aed5610
+0	99027	1709649741054541916	/data1/gaoziqi/PSF-main/pointnet2_ops_lib/build/temp.linux-x86_64-cpython-38/pointnet2_ops/_ext-src/src/ball_query_gpu.o	514f1f8621e6c975
+13	100246	1709649742286541954	/data1/gaoziqi/PSF-main/pointnet2_ops_lib/build/temp.linux-x86_64-cpython-38/pointnet2_ops/_ext-src/src/group_points_gpu.o	7831f98e1eb99018
+20	100347	1709649742394541957	/data1/gaoziqi/PSF-main/pointnet2_ops_lib/build/temp.linux-x86_64-cpython-38/pointnet2_ops/_ext-src/src/interpolate_gpu.o	54a044dfcfa5afc3
+63	104283	1709649746310542078	/data1/gaoziqi/PSF-main/pointnet2_ops_lib/build/temp.linux-x86_64-cpython-38/pointnet2_ops/_ext-src/src/sampling_gpu.o	df17fc8539b38c1c

@@ -1,0 +1,10 @@
+# ninja log v5
+1	17652	1657537703429293600	/media/wislab/Dataset_SSD_1/gzq/PointFace/pointnet2_ops_lib/build/temp.linux-x86_64-3.8/pointnet2_ops/_ext-src/src/ball_query.o	9274a58762f56a54
+3	17766	1657537703542698600	/media/wislab/Dataset_SSD_1/gzq/PointFace/pointnet2_ops_lib/build/temp.linux-x86_64-3.8/pointnet2_ops/_ext-src/src/sampling.o	a6907f56db673b56
+2	17784	1657537703561518300	/media/wislab/Dataset_SSD_1/gzq/PointFace/pointnet2_ops_lib/build/temp.linux-x86_64-3.8/pointnet2_ops/_ext-src/src/group_points.o	3bccc91ca72a95ef
+3	17916	1657537703693200100	/media/wislab/Dataset_SSD_1/gzq/PointFace/pointnet2_ops_lib/build/temp.linux-x86_64-3.8/pointnet2_ops/_ext-src/src/interpolate.o	d7c56355baf4bc8e
+2	20032	1657537705808290100	/media/wislab/Dataset_SSD_1/gzq/PointFace/pointnet2_ops_lib/build/temp.linux-x86_64-3.8/pointnet2_ops/_ext-src/src/bindings.o	532c21a317806913
+2	34571	1657537720344391200	/media/wislab/Dataset_SSD_1/gzq/PointFace/pointnet2_ops_lib/build/temp.linux-x86_64-3.8/pointnet2_ops/_ext-src/src/ball_query_gpu.o	e9940f79d7878815
+2	34797	1657537720569474700	/media/wislab/Dataset_SSD_1/gzq/PointFace/pointnet2_ops_lib/build/temp.linux-x86_64-3.8/pointnet2_ops/_ext-src/src/group_points_gpu.o	83a00793babeb2df
+3	34824	1657537720596854900	/media/wislab/Dataset_SSD_1/gzq/PointFace/pointnet2_ops_lib/build/temp.linux-x86_64-3.8/pointnet2_ops/_ext-src/src/interpolate_gpu.o	f1297e0c4af2a40
+3	36681	1657537722453559800	/media/wislab/Dataset_SSD_1/gzq/PointFace/pointnet2_ops_lib/build/temp.linux-x86_64-3.8/pointnet2_ops/_ext-src/src/sampling_gpu.o	e95f1459bb6059ae
