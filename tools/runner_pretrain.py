@@ -118,7 +118,7 @@ def run_net(args, config, train_writer=None, val_writer=None):
         batch_start_time = time.time()
         batch_time = AverageMeter()
         data_time = AverageMeter()
-        losses = AverageMeter(['loss',"loss_recon"])
+        losses = AverageMeter(['loss',"loss_recon","loss_contrast"])
 
         num_iter = 0
 
@@ -129,74 +129,23 @@ def run_net(args, config, train_writer=None, val_writer=None):
             n_itr = epoch * n_batches + idx
             
             data_time.update(time.time() - batch_start_time)
-            npoints = config.dataset.train.others.npoints
-            dataset_name = config.dataset.train._base_.NAME
-            if dataset_name == 'ShapeNet':
-                points = data.cuda()
-                #points_object=data_object.cuda()
-            elif dataset_name == 'ModelNet':
-                points_real = data[0].cuda()
-                points_real = misc.fps(points_real, npoints)   
-            else:
-                raise NotImplementedError(f'Train phase do not support {dataset_name}')
-        #     id_features=IDNet(points_real)
-        #     id_features_object=IDNet_object(points_object)
-        # # with torch.no_grad():
-        # #     for k in range(2):
-        # #        num_iter += 1
-        # #     np.savetxt("obj1.txt",points_object[0].cpu().detach().numpy())
-        #     points,m=generate(gen_model,data.shape[0],npoints,id_features)
-            
-        #     #   print(points)
-        #     #print(points.size())
-        #     #points_fusion=pc_normalize(points_fusion)
-        #     #points_fusion=points_fusion.cuda()
-        #     points=pc_normalize(points).cuda()
-        #     object_points=generate_object(gen_model_object,data.shape[0],npoints,id_features_object)
-        #     #np.savetxt("obj2.txt",object_points[0].cpu().detach().numpy())
-        #     object_points=pc_normalize(object_points).cuda()
-            #np.savetxt("pc.txt",object_points[0].cpu().detach().numpy())
-            #points=torch.cat([object_points,points],dim=0)
-            #label=torch.cat([torch.zeros(data.shape[0]),torch.ones(data.shape[0])],dim=0)
-            #label=label.type(torch.LongTensor)
+
+            points=data.cuda()
             label=label.cuda()
-            #label=label.view(-1)
-            #print(label)
-            #img=img.cuda()
             points = train_transforms(points)
-            #print(len(text))
             loss = base_model(points,label)
-            # corr_loss=0.0
-            # for m in base_model.module.ACT_encoder.named_modules():
-            #         if isinstance(m[-1], PAConv):
-            #             #print(m[-1])
-            #             kernel_matrice, kernel_matrice2, output_dim, m_dim = m[-1].weightbank,m[-1].weightbank2, m[-1].output_dim, m[-1].m
-            #             new_kernel_matrice = kernel_matrice.view(-1, m_dim, output_dim).permute(1, 0, 2).reshape(m_dim, -1)
-            #             new_kernel_matrice2 = kernel_matrice2.view(-1, m_dim, output_dim).permute(1, 0, 2).reshape(m_dim, -1)
-            #             cost_matrice = torch.matmul(new_kernel_matrice, new_kernel_matrice.T) / torch.matmul(
-            #                 torch.sqrt(torch.sum(new_kernel_matrice ** 2, dim=-1, keepdim=True)),
-            #                 torch.sqrt(torch.sum(new_kernel_matrice.T ** 2, dim=0, keepdim=True)))
-            #             corr_loss += torch.sum(torch.triu(cost_matrice, diagonal=1) ** 2)
-            #             cost_matrice = torch.matmul(new_kernel_matrice2, new_kernel_matrice2.T) / torch.matmul(
-            #                 torch.sqrt(torch.sum(new_kernel_matrice2 ** 2, dim=-1, keepdim=True)),
-            #                 torch.sqrt(torch.sum(new_kernel_matrice2.T ** 2, dim=0, keepdim=True)))
-            #             corr_loss += torch.sum(torch.triu(cost_matrice, diagonal=1) ** 2)
-            #             cost_matrice = torch.matmul(new_kernel_matrice, new_kernel_matrice2.T) / torch.matmul(
-            #                 torch.sqrt(torch.sum(new_kernel_matrice ** 2, dim=-1, keepdim=True)),
-            #                 torch.sqrt(torch.sum(new_kernel_matrice2.T ** 2, dim=0, keepdim=True)))
-            #             corr_loss += torch.sum(torch.triu(cost_matrice  , diagonal=1) ** 2)
+
             if isinstance(loss, tuple):
-                loss_1, loss_2 = loss[0], loss[1]#,corr_loss#, loss[2]
-                loss = loss_1*100+ loss_2*0.01#+loss_3#+loss_4
+                loss_1, loss_2 = loss[0], loss[1]
+                loss = loss_1*100+ loss_2*0.01
             else:
                 loss_1=loss
             try:
                 loss.backward()
-                # print("Using one GPU")
+
             except:
                 loss = loss.mean()
                 loss.backward()
-                # print("Using multi GPUs")
             torch.nn.utils.clip_grad_norm_(base_model.parameters(),max_norm=1.0)
             # forward
             if num_iter == config.step_per_update:
@@ -215,7 +164,7 @@ def run_net(args, config, train_writer=None, val_writer=None):
                     losses.update([loss.item()])
             else:
                 if loss_1 is not None:
-                    losses.update([loss.item(), loss_1.item()])
+                    losses.update([loss.item(), loss_1.item(),loss_2.item()])
                 else:
                     losses.update([loss.item()])
 
@@ -228,8 +177,8 @@ def run_net(args, config, train_writer=None, val_writer=None):
                 train_writer.add_scalar('Loss/Batch/Loss', loss.item(), n_itr)
                 train_writer.add_scalar('Loss/Batch/LR', optimizer.param_groups[0]['lr'], n_itr)
                 if loss_1 is not None:
-                    train_writer.add_scalar('Loss/Batch/Loss_moco', loss_1.item(), n_itr)
-                    #train_writer.add_scalar('Loss/Batch/Loss_dvae', loss_2.item(), n_itr)
+                    train_writer.add_scalar('Loss/Batch/Loss_cd', loss_1.item(), n_itr)
+                    train_writer.add_scalar('Loss/Batch/Loss_contrast', loss_2.item(), n_itr)
                     #train_writer.add_scalar('Loss/Batch/Loss_cutmix', loss_3.item(), n_itr)
 
 

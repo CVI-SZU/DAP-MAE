@@ -77,17 +77,16 @@ class CrossDomainDataset(data.Dataset):
 		self.transforms = config.transforms
 		self.num_points = config.num_points
 		self.face_root = os.path.abspath(config.face_root)
-		#self.folder = 'FRGC_virtual_id_aug2_normal' # need to be filled
-		#self.data_dir = os.path.join(self.face_root, self.folder)
+  		#self.folder = 'FRGC_virtual_id_aug2_normal'
 		self.ln=64
 		self.train = config.train
 		if self.train:
 				self.files, self.labels = _get_data_files(
-										os.path.join(self.face_root, 'FRGC_virtual_id_all.txt')
+										os.path.join(self.face_root,"FRGC_virtual_id_aug2_normal", 'FRGC_virtual_id_all.txt')
 										)
 		else:
 				self.files, self.labels = _get_data_files(
-										os.path.join(self.face_root, 'FRGC_virtual_id_all.txt')
+										os.path.join(self.face_root,"FRGC_virtual_id_aug2_normal", 'FRGC_virtual_id_all.txt')
 										)
 		self.data=self.files
 		self.face_len=len(self.files)
@@ -123,7 +122,7 @@ class CrossDomainDataset(data.Dataset):
 		self.S3DISDataset(data_root=self.scene_root)
 		self.data=self.data+self.room_idxs.tolist()
 		self.labels_list=self.labels_list+self.room_idxs.tolist()
-		self.permutation = np.arange(self.npoints)
+		self.permutation = np.arange(self.num_points)
 
 	def get_cls_num(self):
 		cls_num=[]
@@ -221,7 +220,7 @@ class CrossDomainDataset(data.Dataset):
    			#current_labels = labels[selected_point_idxs]
 			domain_label=2
 		elif len(file.split("/"))>2:
-			single_p1 = np.loadtxt(os.path.join(self.root, file))
+			single_p1 = np.loadtxt(os.path.join(self.face_root, file))
 			domain_label=1
 			#single_p1_key=np.load(os.path.join(self.root,file).replace("FRGC_virtual_id_aug2_normal","FRGC_virtual_id_aug2_normal_key")+".npy")
 			label=55
@@ -233,7 +232,7 @@ class CrossDomainDataset(data.Dataset):
 			# 	single_p1,_ = pc_utils.random_sampling(single_p1, self.num_points, return_choices=True)
 
 			# else:
-			single_p1= IO.get(os.path.join(self.pc_path, file)).astype(np.float32)
+			single_p1= IO.get(os.path.join(self.pc_root, file)).astype(np.float32)
 
 			domain_label=0
 

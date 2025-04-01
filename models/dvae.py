@@ -1,9 +1,3 @@
-# --------------------------------------------------------
-# ACT 3D dVAE with Pretrained Transformer Model Script
-# Autoencoders as Cross-Modal Teachers
-# Copyright (c) 2022 Runpei Dong
-# Licensed under The MIT License [see LICENSE for details]
-# --------------------------------------------------------
 
 import sys
 import torch.nn as nn

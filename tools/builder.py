@@ -15,18 +15,19 @@ def dataset_builder(args, config):
     dataset = build_dataset_from_cfg(config._base_, config.others)
     shuffle = config.others.subset == 'train'
     if args.distributed:
-        sampler = torch.utils.data.distributed.DistributedSampler(dataset, shuffle = shuffle)
+        sampler = torch.utils.data.distributed.DistributedSampler(dataset, shuffle = False)
         dataloader = torch.utils.data.DataLoader(dataset, batch_size = config.others.bs,
                                             num_workers = int(args.num_workers),
                                             drop_last = config.others.subset == 'train',
                                             worker_init_fn = worker_init_fn,
+                                            shuffle=True,
                                             sampler = sampler)
     else:
         sampler = None
         dataloader = torch.utils.data.DataLoader(dataset, batch_size=config.others.bs,
-                                                shuffle = shuffle, 
-                                                drop_last = config.others.subset == 'train',
-                                                num_workers = int(args.num_workers),
+                                                shuffle = True, 
+                                                drop_last = False,
+                                                num_workers = 16,
                                                 worker_init_fn=worker_init_fn)
     return sampler, dataloader
 
@@ -174,8 +175,7 @@ def load_model(base_model, ckpt_path, logger=None):
         base_ckpt = {k.replace("module.", ""): v for k, v in state_dict['base_model'].items()}
     else:
         raise RuntimeError('mismatch of ckpt weight')
-    base_model.load_state_dict(base_ckpt, strict = False)
-
+    base_model.load_state_dict(base_ckpt,strict=False)
     epoch = -1
     if state_dict.get('epoch') is not None:
         epoch = state_dict['epoch']

@@ -116,8 +116,8 @@ def get_args():
         args.exp_name = 'test_' + args.exp_name
     if args.mode is not None:
         args.exp_name = args.exp_name + '_' +args.mode
-    args.experiment_path = os.path.join('/raid/gaoziqi/checkpoints/work_dirs', Path(args.config).stem, Path(args.config).parent.stem, args.exp_name)
-    args.tfboard_path = os.path.join('/raid/gaoziqi/checkpoints/work_dirs', Path(args.config).stem, Path(args.config).parent.stem,'TFBoard' ,args.exp_name)
+    args.experiment_path = os.path.join('./work_dirs', Path(args.config).stem, Path(args.config).parent.stem, args.exp_name)
+    args.tfboard_path = os.path.join('./work_dirs', Path(args.config).stem, Path(args.config).parent.stem,'TFBoard' ,args.exp_name)
     args.log_name = Path(args.config).stem
     create_experiment_dir(args)
     return args

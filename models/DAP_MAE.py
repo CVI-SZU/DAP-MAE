@@ -11,8 +11,10 @@ from .dvae import Group,Group_high
 from .dvae import DiscreteVAE, Encoder, ACTPromptedDiscreteVAEwithVIT
 from .dvae import Encoder
 from .build import MODELS
+import sys
 from utils.checkpoint import get_missing_parameters_message, get_unexpected_parameters_message
 from utils.logger import *
+from tools import builder
 from .HDAdapter import HDomainAdapter
 import os
 from ContrastiveLoss import ContrastiveLossWithinBatch,ContrastiveLoss
@@ -209,8 +211,8 @@ class VisableOnlyMaskTransformer(nn.Module):
 
         self.norm = nn.LayerNorm(self.embed_dim)
         # head for token classification
-        self.num_tokens = config.dvae_config.num_tokens
-        self.lm_head = nn.Linear(self.embed_dim, self.num_tokens)
+        # self.num_tokens = config.dvae_config.num_tokens
+        # self.lm_head = nn.Linear(self.embed_dim, self.num_tokens)
         # head for cls contrast
         self.adapter=nn.Sequential(
             HDomainAdapter(self.embed_dim,self.embed_dim,True,nn.ReLU(inplace=True),"pretrain"),
@@ -325,7 +327,7 @@ class VisableOnlyMaskTransformer(nn.Module):
 
         batch_size, seq_len, C = group_input_tokens.size()
 
-        x_vis,_=self.paconv((group_input_tokens,label))
+        x_vis,_=self.adapter((group_input_tokens,label))
 
         x_vis_1 = x_vis[~bool_masked_pos_1].reshape(batch_size, -1, C)
 
@@ -340,12 +342,6 @@ class VisableOnlyMaskTransformer(nn.Module):
         x_vis_1 = torch.cat((cls_tokens,domain_token, x_vis_1), dim=1)
         vis_pos_1 = torch.cat((cls_pos,domain_pos, vis_pos_1), dim=1)
         
-        # x_vis = torch.cat((cls_tokens,token, x_vis), dim=1)
-        # pos_1 = torch.cat((cls_pos,pos, pos_1), dim=1)
-
-        #x_vis_2 = torch.cat((cls_tokens, x_vis_2), dim=1)
-        #pos_2 = torch.cat((cls_pos, pos_2), dim=1)
-        # transformer
         if register_shallow_hook > 0:
             for idx, blk in enumerate(self.blocks.blocks):
                 x_vis = blk(x_vis + pos)
@@ -469,7 +465,7 @@ class PointTransformer(nn.Module):
 
         )       
 
-        for name,param in self.paconv.named_parameters():
+        for name,param in self.adapter.named_parameters():
             if "linear" in name:
                 print(name)
                 param.requires_grad=False    
@@ -508,15 +504,13 @@ class PointTransformer(nn.Module):
     def load_model_from_ckpt(self, bert_ckpt_path,experiment_path, custom_loading=False):
         if bert_ckpt_path is not None:
             ckpt = torch.load(bert_ckpt_path)
-            torch.save(ckpt,os.path.join(experiment_path, 'pretrained-ckpt-best-copy.pth'))
             if custom_loading:
                 base_ckpt = {k.replace("module.point_encoder.", ""): v for k, v in ckpt['state_dict'].items()}
-                # base_ckpt = {k.replace("module.decoder.cls.head", "cls_head_finetune"): v for k, v in base_ckpt.items()}
-                # base_ckpt = {k.replace("cls_head_finetune.8", "cls_head_finetune.skip"): v for k, v in base_ckpt.items()}
                 base_ckpt = {k.replace("encoder", "blocks"): v for k, v in base_ckpt.items()}
                 base_ckpt = {k.replace("patch_embed", "encoder"): v for k, v in base_ckpt.items()}
             else:
                 base_ckpt = {k.replace("module.", ""): v for k, v in ckpt['base_model'].items()}
+                base_ckpt = {k.replace("paconv", "adapter"): v for k, v in base_ckpt.items()}
 
             for k in list(base_ckpt.keys()):
                 if k.startswith('ACT_encoder'):
@@ -525,9 +519,13 @@ class PointTransformer(nn.Module):
                 elif k.startswith('base_model'):
                     base_ckpt[k[len('base_model.'):]] = base_ckpt[k]
                     del base_ckpt[k]
+            # for k in list(base_ckpt.keys()):
+            #     if "mlp_cross" in k or "super_decoder" in k:
+            #         del base_ckpt[k]
 
             incompatible = self.load_state_dict(base_ckpt, strict=False)
-
+            # ckpt["base_model"]=base_ckpt
+            # torch.save(ckpt,os.path.join( './ckpt-best_95.18.pth'))
             if incompatible.missing_keys:
                 print_log('missing_keys', logger='Transformer')
                 print_log(
@@ -542,6 +540,7 @@ class PointTransformer(nn.Module):
                 )
 
             print_log(f'[Transformer] Successful Loading the ckpt from {bert_ckpt_path}', logger='Transformer')
+            sys.exit(0)
         else:
             print_log('Training from scratch!!!', logger='Transformer')
             self.apply(self._init_weights)
@@ -574,7 +573,7 @@ class PointTransformer(nn.Module):
         pos = self.pos_embed(center)
         batch_size,length,_=group_input_tokens.shape
 
-        group_input_tokens,_=self.paconv((group_input_tokens,label))
+        group_input_tokens,_=self.adapter((group_input_tokens,label))
 
         if label[0]==0: 
             task_token=self.obj_token.expand(group_input_tokens.size(0),-1,-1)
@@ -587,7 +586,7 @@ class PointTransformer(nn.Module):
         x = torch.cat((cls_tokens,task_token, group_input_tokens), dim=1)
         pos = torch.cat((cls_pos,task_pos,pos), dim=1)
         # transformer
-        x,_ = self.blocks(x, pos)
+        x= self.blocks(x, pos)
         x = self.norm(x)
         
 
@@ -626,19 +625,9 @@ class DAPMaskedAutoencoder(nn.Module):
 
 
         # grouper
-        print_log(f'[ACT] divide point cloud into G{self.num_group} x S{self.group_size} points ...',
-                  logger='ACT')
         self.group_divider = Group(num_group=self.num_group, group_size=self.group_size)
 
         # prediction head
-        if self.proj_type == 'conv':
-            self.proj_head = nn.Sequential(
-                nn.Conv1d(self.embed_dim, self.embed_dim, 1),
-            )
-        elif self.proj_type == 'linear':
-            self.proj_head = nn.Linear(self.embed_dim, config.dvae_config.tokens_dims)
-        else:
-            self.proj_head = nn.Identity()
 
         # decoder
         self.build_masked_decoder()
@@ -753,24 +742,21 @@ class DAPMaskedAutoencoder(nn.Module):
         two_cls_token=self.proj_layer(x_token[:,1].squeeze(1))
         h_x_token=self.features_extract(two_cls_token)
         loss_con_2=self.contrastive(h_x_token.squeeze(1),two_cls_token.detach(),label)
-        if self.mask_token is not None:
-            pos_emd_vis = self.decoder_pos_embed(center[~mask]).reshape(batch_size, -1, channel)
-            pos_emd_mask = self.decoder_pos_embed(center[mask]).reshape(batch_size, -1, channel)
-            _, num_mask, _ = pos_emd_mask.shape
-            mask_token = self.mask_token.expand(batch_size, num_mask, -1)
 
+        pos_emd_vis = self.decoder_pos_embed(center[~mask]).reshape(batch_size, -1, channel)
+        pos_emd_mask = self.decoder_pos_embed(center[mask]).reshape(batch_size, -1, channel)
+        _, num_mask, _ = pos_emd_mask.shape
+        mask_token = self.mask_token.expand(batch_size, num_mask, -1)
             
-            x_full_2 = torch.cat([x_vis, mask_token], dim=1)
-            pos_full = torch.cat([pos_emd_vis, pos_emd_mask], dim=1)
+        x_full_2 = torch.cat([x_vis, mask_token], dim=1)
+        pos_full = torch.cat([pos_emd_vis, pos_emd_mask], dim=1)
             
-            x_vis = self.ACT_decoder(x_full_2, pos_full, seq_length+num_mask)
-            B, M, C = x_vis[:,-num_mask:].shape
-            rebuild_points = self.increase_dim(x_vis[:,-num_mask:].transpose(1, 2)).transpose(1, 2).reshape(B * M, -1, 3)
-            gt_points=neighborhood[mask].reshape(B*M,-1,3)
-            loss_CD=self.loss_func_CD(rebuild_points,gt_points)
-        else:
-            num_mask = 1
-            student_feat = self.proj_head(x_vis)
+        x_vis = self.ACT_decoder(x_full_2, pos_full, seq_length+num_mask)
+        B, M, C = x_vis[:,-num_mask:].shape
+        rebuild_points = self.increase_dim(x_vis[:,-num_mask:].transpose(1, 2)).transpose(1, 2).reshape(B * M, -1, 3)
+        gt_points=neighborhood[mask].reshape(B*M,-1,3)
+        loss_CD=self.loss_func_CD(rebuild_points,gt_points)
+
         return loss_CD,loss_con_2
 
 
