@@ -4,7 +4,6 @@ from tools import test_run_net as test_net
 from tools import finetune_run_net_face as finetune_run_net_face
 from tools import test_run_net_face as test_run_net_face
 from tools import finetune_run_net_expression as finetune_expression
-from tools import zeroshot_run_net as zeroshot
 from utils import parser, dist_utils, misc
 from utils.logger import *
 from utils.config import *

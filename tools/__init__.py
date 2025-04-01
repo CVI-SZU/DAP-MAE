@@ -8,4 +8,3 @@ from .runner_tsne import tsne_net as tsne_run_net
 from .runner_finetune_face import run_net as finetune_run_net_face
 from .runner_finetune_face import test_net as test_run_net_face
 from .runner_finetune_expression import run_net as finetune_run_net_expression
-from .runner_zeroshot import run_net as zeroshot_run_net

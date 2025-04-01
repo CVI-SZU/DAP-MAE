@@ -14,10 +14,7 @@ from torchvision import transforms
 from datasets import data_transforms
 from pointnet2_ops import pointnet2_utils
 from models.rscnn_ssn_siamese import RSCNN_SSN_SIAMESE
-from PSF.test_flow import Model,get_betas,generate
-from PSF.test_flow_object import Model_object,get_betas,generate_object
-from models.paconv import PAConv
-from datasets.FRGCLoader import FRGC_train_pair,synthetic_train
+from datasets.CrossDomainDataset import CrossDomainDataset
 train_transforms = transforms.Compose(
     [
         # data_transforms.PointcloudScale(),
@@ -67,74 +64,20 @@ def evaluate_svm(train_features, train_labels, test_features, test_labels):
 def run_net(args, config, train_writer=None, val_writer=None):
     logger = get_logger(args.log_name)
     # build dataset
-    # (train_sampler, train_dataloader), (_, test_dataloader),= builder.dataset_builder(args, config.dataset.train), \
-    #                                                         builder.dataset_builder(args, config.dataset.val)
+    (train_sampler, train_dataloader)= builder.dataset_builder(args, config.dataset.train)
     # (_, extra_train_dataloader)  = builder.dataset_builder(args, config.dataset.extra_train) if config.dataset.get('extra_train') else (None, None)
     # # build model
-    train_dataset=synthetic_train(num_points=4096, root="/data/gaoziqi/data-free-FR/data",dataset=config.datasets, transforms=None, train=True)
-    train_dataloader = DataLoader(
-        train_dataset,
-        batch_size=config.total_bs,
-        shuffle=True,
-        num_workers = 16,
-        drop_last=False
-    )
-    #cls_num=train_dataset.get_cls_num()
-    #config.model.cls_num=cls_num
-    #print(1)
-    # betas = get_betas(args.schedule_type, args.beta_start, args.beta_end, args.time_num)
-    # gen_model=Model(args, betas, args.loss_type, args.model_mean_type, args.model_var_type)
-    # gen_model = gen_model.cuda()
-    # #print(1)
-    # gen_model_object=Model_object(args, betas, args.loss_type, args.model_mean_type, args.model_var_type)
-    # gen_model_object = gen_model_object.cuda()
-    # #print(1)
-    # IDNet=RSCNN_SSN_SIAMESE(num_classes=337, input_channels=0, relation_prior = 1, use_xyz = True,local=False)
-    # IDNet=IDNet.cuda()
-    # IDNet_object=IDNet.cuda()
-    # #IDNet.load_state_dict(torch.load("/data1/gaoziqi/PSF-main/cls_ssn_iter_254_loss_0.075868_transformer.pth"))
-    # IDNet=nn.DataParallel(IDNet)
-    # IDNet.load_state_dict(torch.load("./cls_ssn_iter_254_loss_0.075868_transformer.pth"),strict=False)
-    # #IDNet.eval()
-    # #print(1)
-    # for p in IDNet.parameters():
-    #     p.requires_grad=False
-    # IDNet_object=nn.DataParallel(IDNet_object)
-    # IDNet_object.load_state_dict(torch.load("./recognition_pretrain_109_loss_0.039057.pth")['model_state'],strict=False)
-    # IDNet_object.eval()
-    # for p in IDNet_object.parameters():
-    #     p.requires_grad=False
-    # def _transform_(m):
-    #     return nn.parallel.DataParallel(m)
+    # train_dataset=synthetic_train(num_points=4096, root="/data/gaoziqi/data-free-FR/data",dataset=config.datasets, transforms=None, train=True)
+    # train_dataloader = DataLoader(
+    #     train_dataset,
+    #     batch_size=config.total_bs,
+    #     shuffle=True,
+    #     num_workers = 16,
+    #     drop_last=False
+    # )
 
-    # #gen_model = gen_model.cuda()
-    # #gen_model=_transform_(gen_model)
-    
-    # resumed_param = torch.load(args.gen_model_path)
-    # state_dict = resumed_param['model_state']
-    # state_dict={k.replace("module.",""):v for k,v in state_dict.items()}
-    # gen_model.load_state_dict(state_dict)
-    # gen_model=nn.DataParallel(gen_model)
-    # gen_model.module.evals()
-    # gen_model_object = gen_model_object.cuda()
-    
-    # resumed_param = torch.load(args.gen_model_object_path)
-    # state_dict = resumed_param['model_state']
-    # state_dict={k.replace("module.",""):v for k,v in state_dict.items()}
-    # gen_model_object.load_state_dict(state_dict)
-    # gen_model_object=_transform_(gen_model_object)
-    # gen_model_object.module.evals()
-    print(1)
+
     base_model = builder.model_builder(config.model)
-    # if args.use_gpu:
-    #     base_model.to(args.local_rank)
-    #print(1)
-    # misc.summary_parameters(base_model.module if isinstance(
-    #     base_model, torch.nn.parallel.DistributedDataParallel) else base_model, logger)
-
-    # from IPython import embed; embed()
-    
-    # parameter setting
     start_epoch = 0
     best_metrics = Acc_Metric(0.)
     metrics = Acc_Metric(0.)
@@ -165,13 +108,6 @@ def run_net(args, config, train_writer=None, val_writer=None):
     if args.resume:
         builder.resume_optimizer(optimizer, args, logger=logger)
 
-    # trainval
-    # training
-    # for p in gen_model.parameters():
-    #     p.requires_grad=False
-        
-    # for p in gen_model_object.parameters():
-    #     p.requires_grad=False
     base_model.zero_grad()
     for epoch in range(start_epoch, config.max_epoch + 1):
         if args.distributed:
@@ -183,10 +119,6 @@ def run_net(args, config, train_writer=None, val_writer=None):
         batch_time = AverageMeter()
         data_time = AverageMeter()
         losses = AverageMeter(['loss',"loss_recon"])
-        # if 'BERT' in config.model.NAME:
-        #     losses = AverageMeter(['Loss', 'L_moco', 'L_dvae', 'L_mixup'])
-        # else:
-        #     losses = AverageMeter(['Loss'])
 
         num_iter = 0
 

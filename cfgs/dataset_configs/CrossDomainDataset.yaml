@@ -1,0 +1,7 @@
+NAME: CrossDomainDataset
+num_points: 4096
+train: True
+transforms: None
+object_root: ./data/ShapeNet55-34
+face_root: ./data/FRGC_virtual_id_aug2_normal
+scene_root: ./data/stanford_indoor3d

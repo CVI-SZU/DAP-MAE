@@ -9,7 +9,6 @@ from datasets.KinectLowQLoader import KinectLQ_train_pair,KinectLQ_eval,KinectLQ
 from datasets.BU3DFELoader import BU3DFE
 from datasets.BosphLoader import Bosphorus,Bosphorus_eval
 import numpy as np
-from datasets.FRGCLoader import FRGC_train_pair
 from datasets import data_transforms
 from pointnet2_ops import pointnet2_utils
 from torchvision import transforms

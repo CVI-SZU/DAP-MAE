@@ -8,7 +8,6 @@ from utils.AverageMeter import AverageMeter
 from datasets.KinectLowQLoader import KinectLQ_train_pair,KinectLQ_eval,KinectLQ_train
 from datasets.BosphLoader import Bosphorus,Bosphorus_eval
 import numpy as np
-from datasets.FRGCLoader import FRGC_train_pair
 from datasets import data_transforms
 from pointnet2_ops import pointnet2_utils
 from torchvision import transforms
