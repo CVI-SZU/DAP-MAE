@@ -199,58 +199,6 @@ class Group(nn.Module):
         
         return neighborhood,neighborhood_abs, center#,neighborhood_high,center_high.view(batch_size,self.num_group*4,3)
     
-class Group_high(nn.Module):
-    def __init__(self, num_group, group_size):
-        super().__init__()
-        self.num_group = int(num_group*0.3)
-        self.group_size = group_size
-        #self.knn = KNN(k=self.group_size, transpose_mode=True)
-        self.knn_high = KNN(k=self.group_size//4, transpose_mode=True)
-
-    def forward(self, neighborhood):
-        '''
-            input: B N 3
-            ---------------------------
-            output: B G M 3
-            center : B G 3
-        '''
-        batch_size, num_group, _,_ = neighborhood.shape
-        # fps the centers out
-        # center = misc.fps(xyz, self.num_group) # B G 3
-        # #center_high=misc.fps(xyz,self.num_group*2)
-        # # knn to get the neighborhood
-        # _, idx = self.knn(xyz, center) # B G M
-        
-        # # idx = knn_point(self.group_size, xyz, center) # B G M
-        # assert idx.size(1) == self.num_group
-        # assert idx.size(2) == self.group_size
-        # idx_base = torch.arange(0, batch_size, device=xyz.device).view(-1, 1, 1) * num_points
-        # idx = idx + idx_base
-        # idx = idx.view(-1)
-        # neighborhood = xyz.view(batch_size * num_points, -1)[idx, :]
-        # neighborhood = neighborhood.view(batch_size, self.num_group, self.group_size, 3).contiguous()
-        # # normalize
-        # neighborhood = neighborhood - center.unsqueeze(2)
-        #np.savetxt("local.txt",neighborhood[0,0,:,:].cpu().detach().numpy())
-        center_high=misc.fps(neighborhood.view(batch_size*num_group,self.group_size,3).contiguous(),4)
-        _, idx = self.knn_high(neighborhood.view(batch_size*num_group,self.group_size,3).contiguous(), center_high)
-        # assert idx.size(1) == 4
-        # assert idx.size(2) == self.group_size//4
-        idx_base = torch.arange(0, batch_size*num_group, device=neighborhood.device).view(-1, 1, 1) * self.group_size
-        idx = idx + idx_base
-        idx = idx.view(-1)
-        neighborhood_high = neighborhood.view(batch_size *self.group_size*num_group, -1)[idx, :]
-        #neighborhood_high = neighborhood_high.view(batch_size, self.num_group, self.group_size, 3).contiguous()
-        # normalize
-        #np.savetxt("high_local.txt",neighborhood_high[0,0,:,:].cpu().detach().numpy())
-        neighborhood_high = neighborhood_high.view(batch_size, num_group*4, self.group_size//4, 3).contiguous()
-        #np.savetxt("high_local_2.txt",neighborhood_high[0,0,:,:].cpu().detach().numpy())
-        #sys.exit(0)
-        #print(neighborhood_high.size())
-        #neighborhood = neighborhood - center.unsqueeze(2)
-        neighborhood_high = neighborhood_high - center_high.view(batch_size,num_group*4,3).unsqueeze(2)
-        
-        return neighborhood_high, center_high.view(batch_size,num_group*4,3)#,neighborhood_high,center_high.view(batch_size,self.num_group*4,3)
 class Group_finetune(nn.Module):  # FPS + KNN
     def __init__(self, num_group, group_size):
         super().__init__()
