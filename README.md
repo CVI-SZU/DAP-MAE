@@ -24,10 +24,23 @@ pip install --upgrade https://github.com/unlimblue/KNN_CUDA/releases/download/0.
 
 # Datasets
 We use FRGCv2, Bosphorus, BU3DFE, ShapeNet, ScanObjectNN, ModelNet40, S3DIS and ShapeNetPart in this work. See [DATASET.md](./DATASET.md) for details.
+# Pre-trained model and fine-tuned checkpoints
+You can find the pre-trained model and fine-tuned checkpoints for downstream tasks right here:
+[Google drive](https://drive.google.com/drive/folders/1a1lEbD9hPXibMLN75D6dFn3ACXMcgHst?usp=drive_link)
 
+PS: We only upload the pre-trained model and the checkpoint on Scanobjectnn OBJ-BG right now because the author is a little bit lazy...
 # Training and Inference
-We will soon release the training and inference code
-....
+
+Pre-training on cross-domain datasets
+```
+CUDA_VISIBLE_DEVICES=<GPU> python main.py --config cfgs/pretrain/pretrain.yaml --exp_name <choose your name>
+```
+
+Fine-tuning on Scanobjectnn
+```
+CUDA_VISIBLE_DEVICES=<GPU> python main.py --config cfgs/finetune_classification/full/finetune_scan_objbg.yaml --finetune_model --exp_name <choose your name> --ckpts <checkpoints_path>
+ ```
+
 # License
 
 DAP-MAE is released under MIT License. See the [LICENSE](./LICENSE) file for more details. Besides, the licensing information for `pointnet2` modules is available [here](https://github.com/erikwijmans/Pointnet2_PyTorch/blob/master/UNLICENSE).
